@@ -93,12 +93,32 @@ export const defaultSiteContent: SiteContent = {
   programs: programs.map(({ id, title, description }) => ({ id, title, description })),
 };
 
+const bundledHeroImages: Record<string, string> = {
+  "/src/assets/financial.avif": financialImage,
+  "/src/assets/soybeans.avif": soybeansImage,
+  "/src/assets/technology.avif": technologyImage,
+};
+
+// CMS entries saved in development can retain Vite's /src asset URLs, which do not exist on Pages.
+function resolveHeroImage(src: string): string {
+  const legacyPath = Object.keys(bundledHeroImages).find((path) => src.endsWith(path));
+  return legacyPath ? bundledHeroImages[legacyPath] : src;
+}
+
 export function mergeSiteContent(saved: Partial<SiteContent>): SiteContent {
+  const hero = { ...defaultSiteContent.hero, ...saved.hero };
+
   return {
     ...defaultSiteContent,
     ...saved,
     settings: { ...defaultSiteContent.settings, ...saved.settings },
-    hero: { ...defaultSiteContent.hero, ...saved.hero },
+    hero: {
+      ...hero,
+      slides: hero.slides.map((slide) => ({
+        ...slide,
+        src: resolveHeroImage(slide.src),
+      })),
+    },
     home: { ...defaultSiteContent.home, ...saved.home },
     about: { ...defaultSiteContent.about, ...saved.about },
     impactStats: saved.impactStats ?? defaultSiteContent.impactStats,
